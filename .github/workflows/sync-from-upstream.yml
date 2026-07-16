@@ -1,0 +1,42 @@
+name: sync from upstream
+
+# Mirror the Kiro packaging from stranxik/runward so this thin repo never drifts.
+# Zero secrets by design: it READS a public repo (no credential) and commits with the
+# native GITHUB_TOKEN (contents:write on this repo only). Daily safety net + on demand.
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-from-upstream
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+      - name: Pull the Kiro packaging from stranxik/runward (public — no secret)
+        run: |
+          base="https://raw.githubusercontent.com/stranxik/runward/main/packaging/kiro"
+          curl -fsSL "$base/POWER.md" -o POWER.md
+          mkdir -p hooks
+          curl -fsSL "$base/hooks/runward-gate.kiro.hook" -o hooks/runward-gate.kiro.hook
+          node -e "JSON.parse(require('fs').readFileSync('hooks/runward-gate.kiro.hook','utf8'))"
+          test -s POWER.md
+      - name: Commit if the mirror changed
+        run: |
+          if [ -n "$(git status --porcelain POWER.md hooks/runward-gate.kiro.hook)" ]; then
+            git config user.name "runward-sync[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add POWER.md hooks/runward-gate.kiro.hook
+            git commit -m "sync: mirror packaging/kiro from stranxik/runward"
+            git push
+            echo "synced"
+          else
+            echo "already in sync — nothing to do"
+          fi
