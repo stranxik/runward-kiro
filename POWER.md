@@ -51,3 +51,5 @@ The repository must be public. Kiro also reads `AGENTS.md` natively, and
 `runward init --tools kiro` mirrors the phase skills as steering files under
 `.kiro/steering/` — the traced decisions inform the session; the gate stays the only
 authority.
+
+<!-- drift marker to be removed by sync -->
